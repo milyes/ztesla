@@ -1,0 +1,6 @@
+{
+  "name": "Z-Tesla IA_AUTO_BATTERY",
+  "description": "Système expert de diagnostic de batterie Tesla, modèle prédictif Z-BatteryML et rapports d'IA par NetSecurePro IA pour Monsieur Zoubirou.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
