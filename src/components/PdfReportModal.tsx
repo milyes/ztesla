@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BatteryTelemetry, CellStats, DegradationPoint, Language } from '../types';
-import { Printer, X, ShieldCheck, CheckCircle2, QrCode, Sparkles } from 'lucide-react';
+import { Printer, X, ShieldCheck, CheckCircle2, QrCode, Sparkles, Copy, Check } from 'lucide-react';
+import { copyToClipboard } from '../utils/clipboard';
 
 interface PdfReportModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({
   if (!isOpen) return null;
 
   const isFr = language === 'fr';
+  const [copiedCert, setCopiedCert] = useState(false);
 
   const handlePrint = () => {
     window.print();
@@ -32,6 +34,40 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({
     month: 'long',
     day: 'numeric',
   });
+
+  const handleCopyCertificate = async () => {
+    const certText = `CERTIFICAT DE SANTÉ BATTERIE HAUTE TENSION — Z-TESLA IA_AUTO_BATTERY v1.0
+NetSecurePro IA · Division Véhicules Électriques
+Réf: REP-2026-1228-03 · Date: ${currentDate} · Montréal, QC
+
+PROPRIÉTAIRE : Monsieur Zoubirou
+NUMÉRO DE SÉRIE (VIN) : 5YJSA1E28MF94****
+ODOMÈTRE RELEVÉ : ${telemetry.odometerKm.toLocaleString()} km
+CYCLES DE RECHARGE : ${telemetry.cycleCount} cycles
+
+RÉSULTATS DE SANTÉ DU PACK :
+- State of Health (SoH) : ${telemetry.soh} % [Excellent État Certifié]
+- Capacité utile : ${telemetry.effectiveCapacityKwh} kWh / 100 kWh nominal
+- Autonomie certifiée à 100% : ${telemetry.rangeAtFullKm} km
+- Équilibrage des 96 cellules : Delta ${cellStats.deltaMv} mV (Min: ${cellStats.minV}V, Max: ${cellStats.maxV}V)
+- Climat ambiant : ${telemetry.ambientTempC} °C (Montréal, QC)
+
+PROJECTIONS DE LONGÉVITÉ (Z-BatteryML v0.3 — Climat Montréal QC) :
+${projections.map((p) => `- ${p.label} : ${p.soh}% SoH | ${p.capacityKwh} kWh | ${p.projectedRangeKm} km | Dégradation: ${p.deltaPct}%`).join('\n')}
+
+DIRECTIVES DE LONGÉVITÉ :
+1. Plafond quotidien de charge maintenu à 80%.
+2. Préchauffage hivernal 20 min avant départ ou recharge Superchargeur.
+3. Ratio de charge rapide DC maîtrisé (actuellement 22%).
+
+Validé par AI_CORE v1.0 · NetSecurePro IA · Hash: e82a...91bf`;
+
+    const ok = await copyToClipboard(certText);
+    if (ok) {
+      setCopiedCert(true);
+      setTimeout(() => setCopiedCert(false), 2200);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -44,7 +80,16 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({
             <span>CERTIFICAT TECHNIQUE D'EXPORTATION PDF — Z-TESLA IA_AUTO_BATTERY</span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={handleCopyCertificate}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono rounded-lg transition-colors border border-slate-700 cursor-pointer"
+              title="Copier le certificat en texte brut / markdown"
+            >
+              {copiedCert ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-cyan-400" />}
+              <span>{copiedCert ? (isFr ? 'Certificat copié !' : 'Copied!') : (isFr ? 'Copier le texte' : 'Copy Text')}</span>
+            </button>
+
             <button
               onClick={handlePrint}
               className="flex items-center gap-2 px-4 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-lg transition-all shadow-[0_0_12px_rgba(6,182,212,0.3)] cursor-pointer"
@@ -52,6 +97,7 @@ export const PdfReportModal: React.FC<PdfReportModalProps> = ({
               <Printer className="w-4 h-4" />
               <span>{isFr ? 'Imprimer / Sauvegarder en PDF' : 'Print / Save as PDF'}</span>
             </button>
+
             <button
               onClick={onClose}
               className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"

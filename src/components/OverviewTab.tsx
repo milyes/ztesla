@@ -13,7 +13,10 @@ import {
   Info,
   Maximize2,
   Activity,
+  Copy,
+  Check,
 } from 'lucide-react';
+import { copyToClipboard } from '../utils/clipboard';
 
 interface OverviewTabProps {
   telemetry: BatteryTelemetry;
@@ -63,6 +66,25 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     return 'bg-emerald-500/20 border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/40';
   };
 
+  const [copiedTelemetry, setCopiedTelemetry] = useState(false);
+
+  const handleCopySummary = async () => {
+    const summary = `Z-TESLA IA_AUTO_BATTERY — Télémétrie Véhicule
+VIN : 5YJSA1E28MF94**** | Localisation : ${telemetry.location}
+SoH : ${telemetry.soh}% | Capacité utile : ${telemetry.effectiveCapacityKwh} kWh / 100 kWh
+Autonomie 100% : ${telemetry.rangeAtFullKm} km | SoC : ${telemetry.soc}% (~${coldRangeInfo.estimatedRangeKm} km réel à ${telemetry.ambientTempC}°C)
+Charge optimale : ${telemetry.recommendedChargeLimit}%
+Température Pack : ${telemetry.packTempC}°C (Ambiant: ${telemetry.ambientTempC}°C | Préchauffage: ${telemetry.isPreconditioning ? 'ACTIF' : 'INACTIF'})
+Équilibre Cellules (96 groupes) : Delta ${cellStats.deltaMv} mV (Min: ${cellStats.minV}V, Max: ${cellStats.maxV}V)
+Cycles : ${telemetry.cycleCount} (22% DC Fast / 78% AC) | Odomètre : ${telemetry.odometerKm.toLocaleString()} km`;
+
+    const ok = await copyToClipboard(summary);
+    if (ok) {
+      setCopiedTelemetry(true);
+      setTimeout(() => setCopiedTelemetry(false), 2000);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* 1. Vehicle Telemetry Ribbon */}
@@ -91,8 +113,17 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
         <div className="flex items-center gap-2">
           <button
+            onClick={handleCopySummary}
+            className="flex items-center gap-1.5 px-3 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono rounded-md transition-all cursor-pointer"
+            title="Copier le résumé des métriques"
+          >
+            {copiedTelemetry ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-cyan-400" />}
+            <span>{copiedTelemetry ? (isFr ? 'Télémétrie copiée !' : 'Copied!') : (isFr ? 'Copier métriques' : 'Copy telemetry')}</span>
+          </button>
+
+          <button
             onClick={onNavigateToAiCore}
-            className="flex items-center gap-1.5 px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 text-xs font-mono rounded-md transition-all shadow-[0_0_10px_rgba(6,182,212,0.15)]"
+            className="flex items-center gap-1.5 px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 text-xs font-mono rounded-md transition-all shadow-[0_0_10px_rgba(6,182,212,0.15)] cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
             <span>{isFr ? 'Diagnostic AI_CORE' : 'Run AI_CORE'}</span>
